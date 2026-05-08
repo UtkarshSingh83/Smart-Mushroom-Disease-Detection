@@ -15,7 +15,7 @@ const Navbar = () => {
     return (
         <nav className="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm sticky-top">
             <div className="container-fluid px-4">
-                <Link className="navbar-brand d-flex align-items-center" to="/">
+                <Link className="navbar-brand d-flex align-items-center" to={user ? "/dashboard" : "/"}>
                     <Sprout className="me-2" size={28} />
                     <span className="fw-bold tracking-tight">SMDD</span>
                 </Link>

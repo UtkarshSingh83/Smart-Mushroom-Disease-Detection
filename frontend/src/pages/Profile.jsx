@@ -2,13 +2,21 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../components/Toast';
-import { User, Mail, Shield, Calendar, Activity, CheckCircle, AlertTriangle, BarChart2 } from 'lucide-react';
+import { User, Mail, Shield, Calendar, Activity, CheckCircle, AlertTriangle, BarChart2, Lock, Eye, EyeOff } from 'lucide-react';
 
 const Profile = () => {
     const { user } = useAuth();
     const addToast = useToast();
     const [stats, setStats] = useState(null);
     const [loading, setLoading] = useState(true);
+
+    // Change Password state
+    const [showPasswordModal, setShowPasswordModal] = useState(false);
+    const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+    const [passwordError, setPasswordError] = useState('');
+    const [passwordLoading, setPasswordLoading] = useState(false);
+    const [showCurrent, setShowCurrent] = useState(false);
+    const [showNew, setShowNew] = useState(false);
 
     useEffect(() => {
         fetchStats();
@@ -28,6 +36,36 @@ const Profile = () => {
     const getInitials = (name) => {
         if (!name) return 'U';
         return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+    };
+
+    const handlePasswordChange = async (e) => {
+        e.preventDefault();
+        setPasswordError('');
+
+        if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+            setPasswordError('New passwords do not match.');
+            return;
+        }
+        if (passwordForm.newPassword.length < 6) {
+            setPasswordError('New password must be at least 6 characters.');
+            return;
+        }
+
+        setPasswordLoading(true);
+        try {
+            await axios.put('http://localhost:5050/api/auth/change-password', {
+                currentPassword: passwordForm.currentPassword,
+                newPassword: passwordForm.newPassword,
+            });
+            addToast('Password changed successfully!', 'success');
+            setShowPasswordModal(false);
+            setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+        } catch (err) {
+            const msg = err.response?.data?.message || 'Failed to change password.';
+            setPasswordError(msg);
+        } finally {
+            setPasswordLoading(false);
+        }
     };
 
     return (
@@ -158,7 +196,7 @@ const Profile = () => {
                             </div>
                             <button
                                 className="btn btn-outline-primary btn-sm rounded-pill px-3"
-                                onClick={() => addToast('Password change feature coming soon.', 'info')}
+                                onClick={() => { setShowPasswordModal(true); setPasswordError(''); setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' }); }}
                             >
                                 Change
                             </button>
@@ -173,6 +211,99 @@ const Profile = () => {
                     </div>
                 </div>
             </div>
+
+            {/* Change Password Modal */}
+            {showPasswordModal && (
+                <div
+                    className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
+                    style={{ background: 'rgba(0,0,0,0.4)', zIndex: 1050, animation: 'fadeIn 0.2s ease' }}
+                    onClick={() => setShowPasswordModal(false)}
+                >
+                    <div
+                        className="bg-white rounded-4 shadow-lg p-4"
+                        style={{ width: '100%', maxWidth: 440, animation: 'slideUp 0.3s ease' }}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="d-flex align-items-center gap-2 mb-4">
+                            <Lock size={20} className="text-primary" />
+                            <h5 className="fw-bold mb-0">Change Password</h5>
+                        </div>
+
+                        <form onSubmit={handlePasswordChange}>
+                            {passwordError && (
+                                <div className="alert alert-danger py-2 small d-flex align-items-center">
+                                    <AlertTriangle size={14} className="me-2" />
+                                    {passwordError}
+                                </div>
+                            )}
+
+                            <div className="mb-3">
+                                <label className="form-label small fw-medium">Current Password</label>
+                                <div className="input-group">
+                                    <input
+                                        type={showCurrent ? 'text' : 'password'}
+                                        className="form-control border-0 bg-light"
+                                        value={passwordForm.currentPassword}
+                                        onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
+                                        required
+                                    />
+                                    <button type="button" className="btn btn-light border-0" onClick={() => setShowCurrent(!showCurrent)}>
+                                        {showCurrent ? <EyeOff size={16} /> : <Eye size={16} />}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="mb-3">
+                                <label className="form-label small fw-medium">New Password</label>
+                                <div className="input-group">
+                                    <input
+                                        type={showNew ? 'text' : 'password'}
+                                        className="form-control border-0 bg-light"
+                                        value={passwordForm.newPassword}
+                                        onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+                                        required
+                                        minLength={6}
+                                    />
+                                    <button type="button" className="btn btn-light border-0" onClick={() => setShowNew(!showNew)}>
+                                        {showNew ? <EyeOff size={16} /> : <Eye size={16} />}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="mb-4">
+                                <label className="form-label small fw-medium">Confirm New Password</label>
+                                <input
+                                    type="password"
+                                    className="form-control border-0 bg-light"
+                                    value={passwordForm.confirmPassword}
+                                    onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                                    required
+                                    minLength={6}
+                                />
+                            </div>
+
+                            <div className="d-flex gap-2">
+                                <button
+                                    type="button"
+                                    className="btn btn-light rounded-pill flex-fill"
+                                    onClick={() => setShowPasswordModal(false)}
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    type="submit"
+                                    className="btn btn-primary rounded-pill flex-fill fw-bold"
+                                    disabled={passwordLoading}
+                                >
+                                    {passwordLoading ? (
+                                        <><span className="spinner-border spinner-border-sm me-2"></span>Saving...</>
+                                    ) : 'Update Password'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

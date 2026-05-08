@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import axios from 'axios';
-import { Upload, AlertCircle, CheckCircle2, Info, ArrowRight, BarChart2, ImagePlus } from 'lucide-react';
+import { Upload, AlertCircle, CheckCircle2, Info, ArrowRight, BarChart2, ImagePlus, RotateCcw } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { useToast } from '../components/Toast';
 
@@ -12,7 +12,23 @@ const Dashboard = () => {
     const [error, setError] = useState('');
     const [dragActive, setDragActive] = useState(false);
     const fileInputRef = useRef(null);
+    const [resetting, setResetting] = useState(false);
     const addToast = useToast();
+
+    const resetDashboard = () => {
+        setResetting(true);
+        setTimeout(() => {
+            setFile(null);
+            setPreview(null);
+            setResult(null);
+            setError('');
+            setLoading(false);
+            setDragActive(false);
+            if (fileInputRef.current) fileInputRef.current.value = '';
+            setResetting(false);
+            addToast('Ready for a new scan!', 'info');
+        }, 300);
+    };
 
     const handleFile = (selected) => {
         if (selected && selected.type.startsWith('image/')) {
@@ -92,7 +108,7 @@ const Dashboard = () => {
     };
 
     return (
-        <div className="dashboard-page animate-fade-in">
+        <div className={`dashboard-page animate-fade-in ${resetting ? 'animate-fade-out' : ''}`}>
             <div className="d-flex justify-content-between align-items-center mb-4">
                 <h2 className="fw-bold m-0">Disease Detection Hub</h2>
                 <span className="badge bg-light text-dark border p-2 px-3 rounded-pill">Model: MobileNetV2</span>
@@ -155,6 +171,16 @@ const Dashboard = () => {
                                     </>
                                 )}
                             </button>
+                            {result && (
+                                <button
+                                    className="btn btn-outline-primary w-100 py-2 rounded-pill fw-bold mt-2 d-flex align-items-center justify-content-center"
+                                    onClick={resetDashboard}
+                                    style={{ letterSpacing: '0.03em' }}
+                                >
+                                    <RotateCcw size={16} className="me-2" />
+                                    Scan Another Image
+                                </button>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -245,6 +271,7 @@ const Dashboard = () => {
                                         ))}
                                     </ol>
                                 </div>
+
                             </div>
                         )}
                     </div>

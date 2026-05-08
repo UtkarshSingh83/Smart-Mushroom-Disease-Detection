@@ -10,6 +10,7 @@ const upload = require('../middleware/upload');
 // Auth Routes
 router.post('/auth/register', authController.register);
 router.post('/auth/login', authController.login);
+router.put('/auth/change-password', auth, authController.changePassword);
 
 // Prediction Routes
 router.post('/predict', auth, upload.single('file'), predictionController.predict);
